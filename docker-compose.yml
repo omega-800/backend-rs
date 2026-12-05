@@ -1,0 +1,43 @@
+# Standalone development setup for the Rust backend.
+# For the full stack (with traefik + frontend) see ../backend-py/docker-compose.yml.
+services:
+  postgres-db:
+    container_name: rust-backend-postgres-db
+    image: postgres:17-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_db:/var/lib/postgresql/data
+
+  backend:
+    container_name: rust-backend
+    build:
+      context: .
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_HOST: postgres-db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      AUTHORIZED_PARTIES: ${AUTHORIZED_PARTIES:-http://localhost:5173}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY}
+      PORT: 8000
+    ports:
+      - "8000:8000"
+
+volumes:
+  postgres_db:

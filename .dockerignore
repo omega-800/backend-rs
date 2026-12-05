@@ -1,0 +1,6 @@
+target
+debug
+.direnv
+result
+.env
+tests
